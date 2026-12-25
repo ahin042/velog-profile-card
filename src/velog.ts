@@ -3,9 +3,9 @@
 // 참고: https://github.com/velog-io/velog/tree/main/apps/server/src/graphqlㅎ
 
 const VELOG_API = 'https://v3.velog.io/graphql';
-// GitHub은 이미지를 약 4초까지만 기다립니다. 그 안에 안내 카드라도 보내려면
-// 프로필과 사진 조회를 합쳐 3.5초 안에 끝나야 합니다.
-const API_TIMEOUT_MS = 2_500;
+// 오랜만에 조회하는 아이디는 태그를 찾는 데 몇 초씩 걸릴 때가 있어 넉넉히 기다립니다.
+// 카드 응답은 이보다 먼저 보내며, 그 기준은 api/card.ts에 있습니다.
+const API_TIMEOUT_MS = 8_000;
 
 const IMAGE_HOSTS = new Set(['velog.velcdn.com', 'images.velog.io']);
 const IMAGE_TIMEOUT_MS = 1_000;
@@ -119,10 +119,9 @@ async function requestProfile(username: string): Promise<ProfileResponse> {
   }
 }
 
-/**
- * 프로필 사진을 받아 SVG에 넣을 수 있는 data URI로 바꿉니다.
- * 허용하지 않는 주소이거나, 너무 크거나, 받지 못하면 null을 돌려줍니다.
- */
+// 프로필 사진을 받아 SVG에 넣을 수 있는 data URI로 바꿉니다.
+// 허용하지 않는 주소이거나, 너무 크거나, 받지 못하면 null을 돌려줍니다.
+
 export async function fetchThumbnail(input: string): Promise<string | null> {
   const url = parseImageUrl(input);
   if (!url) return null;
@@ -148,7 +147,7 @@ function parseImageUrl(input: string): URL | null {
   return url.protocol === 'https:' && IMAGE_HOSTS.has(url.host) ? url : null;
 }
 
-/** 크기를 미리 알 수 없는 응답도 있어, 받으면서 세다가 한도를 넘으면 바로 멈춥니다. */
+// 크기를 미리 알 수 없는 응답도 있어, 받으면서 세다가 한도를 넘으면 바로 멈춥니다.
 async function readLimited(response: Response, limit: number): Promise<Buffer | null> {
   if (Number(response.headers.get('content-length')) > limit) {
     await response.body?.cancel();
@@ -166,7 +165,7 @@ async function readLimited(response: Response, limit: number): Promise<Buffer | 
   return Buffer.concat(chunks);
 }
 
-/** content-type이 실제 내용과 다른 사진이 있어 파일 앞부분으로 형식을 판단합니다. */
+// content-type이 실제 내용과 다른 사진이 있어 파일 앞부분으로 형식을 판단합니다.
 function detectImageType(bytes: Buffer): string | null {
   const head = bytes.toString('latin1', 0, 12);
   if (head.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
