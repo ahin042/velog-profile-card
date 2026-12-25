@@ -9,12 +9,14 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "test": "vitest run",
     "typecheck": "tsc"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "typescript": "~5.9.3",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "dependencies": {
