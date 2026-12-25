@@ -5,7 +5,11 @@ import type { VelogProfile } from '../src/velog.js';
 
 const PHOTO = 'data:image/png;base64,UEhPVE8=';
 
-function render(overrides: Partial<VelogProfile> = {}, photo: string | null = null) {
+  function render(
+  overrides: Partial<VelogProfile> = {},
+  photo: string | null = null,
+  tagLimit = 5,
+) {
   const profile: VelogProfile = {
     username: 'tester',
     displayName: '사용자 이름',
@@ -17,7 +21,7 @@ function render(overrides: Partial<VelogProfile> = {}, photo: string | null = nu
     tags: [],
     ...overrides,
   };
-  return renderCard(profile, { theme: getTheme(), photo });
+  return renderCard(profile, { theme: getTheme(), photo, tagLimit });
 }
 
 test('이름, 아이디, 소개, 숫자를 보여준다', () => {
