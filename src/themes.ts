@@ -1,4 +1,5 @@
 // 색은 피그마 "수정본" 3개의 값을 그대로 옮긴 것입니다.
+// 카드 바깥 테두리(border)만 피그마의 #999999보다 눈에 덜 띄는 색으로 바꿨습니다.
 
 export interface RadialGradient {
   // 피그마가 내보낸 값으로, 560x194 카드와 반지름 10인 원을 기준으로 합니다.
@@ -20,7 +21,7 @@ export interface Theme {
 
 const white: Theme = {
   background: '#ffffff',
-  border: '#999999',
+  border: '#d9d9d9',
   text: '#000000',
   subText: '#595959',
   tagBorder: '#cccccc',
@@ -30,7 +31,7 @@ const white: Theme = {
 
 const black: Theme = {
   background: '#000000',
-  border: '#999999',
+  border: '#333333',
   text: '#ffffff',
   subText: '#b3b3b3',
   tagBorder: '#666666',
