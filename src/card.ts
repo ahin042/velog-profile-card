@@ -1,0 +1,145 @@
+import { VELOG_LOGO } from './logo.js';
+import { cleanText, escapeXml, measureText, truncateText } from './text.js';
+import type { Theme } from './themes.js';
+import type { VelogProfile } from './velog.js';
+
+// 외부 글꼴은 README에서 불러올 수 없어 기기에 있는 글꼴만 씁니다.
+// 앞의 두 개는 설치된 경우 피그마와 가장 비슷하고, 나머지는 맥, 윈도우, 리눅스의 기본 글꼴입니다.
+const FONT_FAMILY =
+  "Pretendard, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', " +
+  "'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif";
+
+const WIDTH = 560;
+const FULL_HEIGHT = 194;
+const HEIGHT_WITHOUT_TAGS = 126;
+
+// 테두리 1 + 안쪽 여백 32
+const LEFT = 33;
+const RIGHT = WIDTH - LEFT;
+
+const AVATAR_SIZE = 60;
+const INFO_LEFT = LEFT + AVATAR_SIZE + 16;
+const INFO_STATS_GAP = 16;
+const NAME_MAX_WIDTH = 150;
+const NAME_ID_GAP = 8;
+const STAT_GAP = 20;
+
+export interface CardOptions {
+  theme: Theme;
+  // 프로필 사진의 data URI. 없으면 기본 사람 그림을 보여줍니다.
+  photo: string | null;
+}
+
+export function renderCard(profile: VelogProfile, { theme, photo }: CardOptions): string {
+  const name = cleanText(profile.displayName) || profile.username;
+  const stats = renderStats(profile, theme);
+
+  return renderFrame(
+    HEIGHT_WITHOUT_TAGS,
+    theme,
+    `${name}(@${profile.username})의 벨로그`,
+    [
+      renderAvatar(photo, theme),
+      renderInfo(name, profile, stats.left - INFO_STATS_GAP - INFO_LEFT, theme),
+      stats.svg,
+    ].join(''),
+  );
+}
+
+// 배경, 테두리, 로고가 있는 빈 카드에 내용을 넣습니다.
+function renderFrame(height: number, theme: Theme, title: string, content: string): string {
+  const { background } = theme;
+  let defs = '';
+  let fill = background;
+
+  if (typeof background !== 'string') {
+    const stops = background.stops
+      .map(({ offset, color }) => `<stop offset="${offset}" stop-color="${color}"/>`)
+      .join('');
+    // 태그가 없어 카드가 낮아지면 그라데이션도 같은 비율로 줄입니다.
+    const transform = `scale(1 ${height / FULL_HEIGHT}) ${background.transform}`;
+    defs = `<defs><radialGradient id="background" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="10" gradientTransform="${transform}">${stops}</radialGradient></defs>`;
+    fill = 'url(#background)';
+  }
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}" role="img" font-family="${FONT_FAMILY}">` +
+    `<title>${escapeXml(title)}</title>${defs}` +
+    `<rect x="0.5" y="0.5" width="${WIDTH - 1}" height="${height - 1}" fill="${fill}" stroke="${theme.border}"/>` +
+    `<image x="5" y="5" width="24" height="24" href="${VELOG_LOGO}"/>` +
+    `${content}</svg>`
+  );
+}
+
+function renderAvatar(photo: string | null, theme: Theme): string {
+  const picture = photo
+    ? `<image width="${AVATAR_SIZE}" height="${AVATAR_SIZE}" preserveAspectRatio="xMidYMid slice" href="${escapeXml(photo)}"/>`
+    : `<g fill="${theme.avatarPerson}"><circle cx="30" cy="24" r="10"/><ellipse cx="30" cy="54" rx="19" ry="16"/></g>`;
+
+  return (
+    `<clipPath id="avatar"><circle cx="30" cy="30" r="30"/></clipPath>` +
+    `<g transform="translate(${LEFT} ${LEFT})" clip-path="url(#avatar)">` +
+    `<rect width="${AVATAR_SIZE}" height="${AVATAR_SIZE}" fill="${theme.avatarBackground}"/>${picture}</g>`
+  );
+}
+
+// 이름, 아이디, 소개를 maxWidth 안에 그립니다.
+function renderInfo(
+  fullName: string,
+  profile: VelogProfile,
+  maxWidth: number,
+  theme: Theme,
+): string {
+  const fullId = `@${profile.username}`;
+  // 숫자가 커서 자리가 좁아져도 아이디가 사라지지 않게 40%까지는 남겨 둡니다.
+  const reservedForId = Math.min(measureText(fullId, 16), maxWidth * 0.4);
+  const name = truncateText(
+    fullName,
+    Math.min(NAME_MAX_WIDTH, maxWidth - NAME_ID_GAP - reservedForId),
+    22,
+  );
+  const id = truncateText(fullId, maxWidth - NAME_ID_GAP - measureText(name, 22), 16);
+  const bio = truncateText(cleanText(profile.bio), maxWidth, 14);
+
+  // 소개가 없으면 이름을 사진 가운데 높이에 맞춥니다.
+  const nameY = bio ? 59.5 : 71;
+
+  return (
+    // 폭은 어림한 값이라, 글꼴이 예상보다 넓어도 숫자를 침범하지 않게 잘라냅니다.
+    `<clipPath id="info"><rect x="${INFO_LEFT}" y="${LEFT}" width="${maxWidth}" height="${AVATAR_SIZE}"/></clipPath>` +
+    `<g clip-path="url(#info)">` +
+    // 아이디를 이름 바로 뒤에 이어 그려, 글꼴이 달라도 간격이 일정합니다.
+    `<text x="${INFO_LEFT}" y="${nameY}" font-size="22" font-weight="600" fill="${theme.text}">${escapeXml(name)}` +
+    `<tspan dx="${NAME_ID_GAP}" dy="-1.5" font-size="16" font-weight="400" fill="${theme.subText}">${escapeXml(id)}</tspan></text>` +
+    (bio
+      ? `<text x="${INFO_LEFT}" y="84.5" font-size="14" fill="${theme.subText}">${escapeXml(bio)}</text>`
+      : '') +
+    `</g>`
+  );
+}
+
+// 글, 팔로워, 팔로잉을 오른쪽 끝부터 그리고, 차지한 영역의 왼쪽 위치를 함께 돌려줍니다.
+function renderStats(profile: VelogProfile, theme: Theme): { svg: string; left: number } {
+  const stats = [
+    { label: '팔로잉', value: profile.followings },
+    { label: '팔로워', value: profile.followers },
+    { label: '글', value: profile.posts },
+  ];
+
+  let svg = '';
+  let left = RIGHT + STAT_GAP;
+  for (const { label, value } of stats) {
+    const number = value.toLocaleString('en-US');
+    const width = Math.max(measureText(number, 20), measureText(label, 13));
+    left -= STAT_GAP + width;
+    const center = round(left + width / 2);
+    svg +=
+      `<text x="${center}" y="59.5" font-size="20" font-weight="600" fill="${theme.text}">${number}</text>` +
+      `<text x="${center}" y="81.5" font-size="13" fill="${theme.subText}">${label}</text>`;
+  }
+  return { svg: `<g text-anchor="middle">${svg}</g>`, left: round(left) };
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
