@@ -60,6 +60,22 @@ export function renderCard(
   );
 }
 
+// 없는 아이디나 벨로그 장애처럼 프로필을 보여줄 수 없을 때 쓰는 안내 카드입니다.
+export function renderNotice(title: string, description: string, theme: Theme): string {
+  const maxWidth = RIGHT - INFO_LEFT;
+  const shownTitle = truncateText(cleanText(title), maxWidth, 20);
+  const shownDescription = truncateText(cleanText(description), maxWidth, 14);
+
+  return renderFrame(
+    HEIGHT_WITHOUT_TAGS,
+    theme,
+    cleanText(title),
+    renderAvatar(null, theme) +
+      `<text x="${INFO_LEFT}" y="59.5" font-size="20" font-weight="600" fill="${theme.text}">${escapeXml(shownTitle)}</text>` +
+      `<text x="${INFO_LEFT}" y="84.5" font-size="14" fill="${theme.subText}">${escapeXml(shownDescription)}</text>`,
+  );
+}
+
 const nameCollator = new Intl.Collator('ko');
 
 // 글이 많은 순서로, 글 수가 같으면 이름순으로 정렬합니다. 보이는 글자가 없는 태그는 뺍니다.
