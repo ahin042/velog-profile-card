@@ -4,9 +4,10 @@ import type { Theme } from './themes.js';
 import type { VelogProfile, VelogTag } from './velog.js';
 
 // 외부 글꼴은 README에서 불러올 수 없어 기기에 있는 글꼴만 씁니다.
-// 앞의 두 개는 설치된 경우 피그마와 가장 비슷하고, 나머지는 맥, 윈도우, 리눅스의 기본 글꼴입니다.
+// Inter는 피그마에서 쓴 글꼴이고 한글이 없어, 한글은 그 뒤의 글꼴로 보입니다.
+// 둘 다 없으면 맥, 윈도우, 리눅스의 기본 글꼴을 순서대로 씁니다.
 const FONT_FAMILY =
-  "Pretendard, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', " +
+  "Inter, Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', " +
   "'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif";
 
 const WIDTH = 560;
