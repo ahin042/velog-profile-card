@@ -9,7 +9,7 @@
 아래 한 줄을 README에 붙여 넣고, `벨로그아이디` 두 곳을 본인 아이디로 바꾸세요.
 
 ```md
-[![벨로그 카드](https://배포주소/api/card?name=벨로그아이디&theme=gradient)](https://velog.io/@벨로그아이디)
+[![벨로그 카드](https://velog-profile-card.vercel.app/api/card?name=벨로그아이디&theme=gradient)](https://velog.io/@벨로그아이디)
 ```
 
 ## 옵션
@@ -48,7 +48,7 @@
 1. 이 저장소를 포크합니다.
 2. Vercel에서 **Add New → Project**를 누르고 포크한 저장소를 가져옵니다.
 3. 설정을 바꾸지 말고 **Deploy**를 누릅니다.
-4. `https://배포주소/api/card?name=velog`를 열어 카드가 나오는지 확인합니다.
+4. `https://내배포주소/api/card?name=velog`를 열어 카드가 나오는지 확인합니다.
 
 함수는 서울 지역(`icn1`)에서 실행됩니다. 바꾸려면 `vercel.json`의 `regions`를 고치세요.
 
