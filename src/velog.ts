@@ -1,6 +1,6 @@
 // 벨로그와 통신하는 코드는 모두 이 파일에 둡니다.
 // 벨로그 API는 공식 문서가 없어 예고 없이 바뀔 수 있습니다.
-// 참고: https://github.com/velog-io/velog/tree/main/apps/server/src/graphql
+// 참고: https://github.com/velog-io/velog/tree/main/apps/server/src/graphqlㅎ
 
 const VELOG_API = 'https://v3.velog.io/graphql';
 const API_TIMEOUT_MS = 5_000;
@@ -37,11 +37,11 @@ export interface VelogProfile {
   posts: number;
   followers: number;
   followings: number;
-  /** 벨로그가 준 순서 그대로입니다. */
+  // 벨로그가 준 순서 그대로입니다.
   tags: VelogTag[];
 }
 
-/** 벨로그가 응답하지 않거나 알 수 없는 응답을 준 경우입니다. 없는 아이디는 오류가 아닙니다. */
+// 벨로그가 응답하지 않거나 알 수 없는 응답을 준 경우입니다. 없는 아이디는 오류가 아닙니다.
 export class VelogError extends Error {
   override name = 'VelogError';
 }
@@ -62,13 +62,13 @@ interface ProfileResponse {
   errors?: { extensions?: { name?: string } }[];
 }
 
-/** 앞의 @를 떼고 소문자로 바꿉니다. 아이디 형식이 아니면 null을 돌려줍니다. */
+// 앞의 @를 떼고 소문자로 바꿉니다. 아이디 형식이 아니면 null을 돌려줍니다.
 export function parseUsername(input: string): string | null {
   const username = input.trim().replace(/^@/, '').toLowerCase();
   return USERNAME_PATTERN.test(username) ? username : null;
 }
 
-/** 프로필을 조회합니다. 없는 아이디면 null, 조회에 실패하면 VelogError를 던집니다. */
+// 프로필을 조회합니다. 없는 아이디면 null, 조회에 실패하면 VelogError를 던집니다.
 export async function fetchProfile(username: string): Promise<VelogProfile | null> {
   const { data, errors } = await requestProfile(username);
 
