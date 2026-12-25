@@ -3,11 +3,12 @@
 // 참고: https://github.com/velog-io/velog/tree/main/apps/server/src/graphqlㅎ
 
 const VELOG_API = 'https://v3.velog.io/graphql';
-// 평소에는 0.2초 안에 오지만 가끔 6초 넘게 걸리는 것을 확인했습니다.
-const API_TIMEOUT_MS = 7_000;
+// GitHub은 이미지를 약 4초까지만 기다립니다. 그 안에 안내 카드라도 보내려면
+// 프로필과 사진 조회를 합쳐 3.5초 안에 끝나야 합니다.
+const API_TIMEOUT_MS = 2_500;
 
 const IMAGE_HOSTS = new Set(['velog.velcdn.com', 'images.velog.io']);
-const IMAGE_TIMEOUT_MS = 3_000;
+const IMAGE_TIMEOUT_MS = 1_000;
 // 벨로그는 줄인 사진을 주지 않아 원본을 그대로 넣어야 합니다.
 // base64로 바꾸면 약 1.33배가 되므로 Vercel 응답 한도(4.5MB)보다 넉넉히 작게 잡습니다.
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
