@@ -128,7 +128,7 @@ describe('안내 카드', () => {
     const card = await getCard('name=first-visit');
 
     expect(card.status).toBe(200);
-    expect(card.cache).toContain('s-maxage=60');
+    expect(card.cache).toContain('s-maxage=5');
     expect(card.svg).toContain('벨로그에 연결하지 못했어요');
   });
 });
@@ -142,4 +142,22 @@ test('벨로그 장애 때 이전에 조회한 적이 있으면 그 카드를 �
   expect(card.svg).toContain('테스터');
   expect(card.svg).toContain('fill="#000000"');
   expect(card.cache).toContain('s-maxage=60');
+});
+
+test('벨로그가 느리면 먼저 안내하고, 뒤에서 조회를 마쳐 다음 요청에 카드를 보여준다', async () => {
+  vi.useFakeTimers();
+  try {
+    mockVelog(
+      () => new Promise((resolve) => setTimeout(() => resolve(profileReply()() as Response), 6_000)),
+    );
+    const first = getCard('name=slow-user');
+    await vi.advanceTimersByTimeAsync(2_500);
+    expect((await first).svg).toContain('벨로그에 연결하지 못했어요');
+
+    await vi.advanceTimersByTimeAsync(4_000);
+    mockVelog(outageReply);
+    expect((await getCard('name=slow-user')).svg).toContain('테스터');
+  } finally {
+    vi.useRealTimers();
+  }
 });
