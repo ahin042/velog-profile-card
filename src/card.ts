@@ -1,7 +1,7 @@
 import { VELOG_LOGO } from './logo.js';
 import { cleanText, escapeXml, measureText, truncateText } from './text.js';
 import type { Theme } from './themes.js';
-import type { VelogProfile } from './velog.js';
+import type { VelogProfile, VelogTag } from './velog.js';
 
 // 외부 글꼴은 README에서 불러올 수 없어 기기에 있는 글꼴만 씁니다.
 // 앞의 두 개는 설치된 경우 피그마와 가장 비슷하고, 나머지는 맥, 윈도우, 리눅스의 기본 글꼴입니다.
@@ -24,26 +24,50 @@ const NAME_MAX_WIDTH = 150;
 const NAME_ID_GAP = 8;
 const STAT_GAP = 20;
 
+const TAG_BOX_TOP = 113;
+const TAG_BOX_HEIGHT = 48;
+const TAG_BOX_PADDING = 17;
+const TAG_GAP = 16;
+const TAG_FONT_SIZE = 15;
+const TAG_MAX_WIDTH = RIGHT - LEFT - TAG_BOX_PADDING * 2;
+
 export interface CardOptions {
   theme: Theme;
   // 프로필 사진의 data URI. 없으면 기본 사람 그림을 보여줍니다.
   photo: string | null;
+  // 보여줄 태그 수. 한 줄에 다 들어가지 않으면 더 적게 보여줍니다.
+  tagLimit: number;
 }
 
-export function renderCard(profile: VelogProfile, { theme, photo }: CardOptions): string {
+export function renderCard(
+  profile: VelogProfile,
+  { theme, photo, tagLimit }: CardOptions,
+): string {
   const name = cleanText(profile.displayName) || profile.username;
   const stats = renderStats(profile, theme);
+  const tags = sortTags(profile.tags);
 
   return renderFrame(
-    HEIGHT_WITHOUT_TAGS,
+    tags.length ? FULL_HEIGHT : HEIGHT_WITHOUT_TAGS,
     theme,
     `${name}(@${profile.username})의 벨로그`,
     [
       renderAvatar(photo, theme),
       renderInfo(name, profile, stats.left - INFO_STATS_GAP - INFO_LEFT, theme),
       stats.svg,
+      tags.length ? renderTags(tags, tagLimit, theme) : '',
     ].join(''),
   );
+}
+
+const nameCollator = new Intl.Collator('ko');
+
+// 글이 많은 순서로, 글 수가 같으면 이름순으로 정렬합니다. 보이는 글자가 없는 태그는 뺍니다.
+export function sortTags(tags: VelogTag[]): VelogTag[] {
+  return tags
+    .map(({ name, count }) => ({ name: cleanText(name), count }))
+    .filter(({ name }) => name)
+    .sort((a, b) => b.count - a.count || nameCollator.compare(a.name, b.name));
 }
 
 // 배경, 테두리, 로고가 있는 빈 카드에 내용을 넣습니다.
@@ -129,7 +153,7 @@ function renderStats(profile: VelogProfile, theme: Theme): { svg: string; left: 
   let svg = '';
   let left = RIGHT + STAT_GAP;
   for (const { label, value } of stats) {
-    const number = value.toLocaleString('en-US');
+    const number = formatNumber(value);
     const width = Math.max(measureText(number, 20), measureText(label, 13));
     left -= STAT_GAP + width;
     const center = round(left + width / 2);
@@ -138,6 +162,52 @@ function renderStats(profile: VelogProfile, theme: Theme): { svg: string; left: 
       `<text x="${center}" y="81.5" font-size="13" fill="${theme.subText}">${label}</text>`;
   }
   return { svg: `<g text-anchor="middle">${svg}</g>`, left: round(left) };
+}
+
+// 정렬된 태그를 한 줄에 들어가는 만큼 그리고, 나머지는 +8처럼 개수로 보여줍니다.
+function renderTags(tags: VelogTag[], limit: number, theme: Theme): string {
+  let shown = tags.slice(0, limit);
+  while (shown.length > 1 && measureTags(shown, tags.length) > TAG_MAX_WIDTH) {
+    shown = shown.slice(0, -1);
+  }
+
+  // 태그 하나도 한 줄을 넘으면 이름을 자릅니다.
+  const [first] = shown;
+  const overflow = measureTags(shown, tags.length) - TAG_MAX_WIDTH;
+  if (first && overflow > 0) {
+    const maxWidth = measureText(first.name, TAG_FONT_SIZE) - overflow;
+    shown = [{ ...first, name: truncateText(first.name, maxWidth, TAG_FONT_SIZE) }];
+  }
+
+  // 한 줄로 이어 그려, 글꼴이 달라도 태그 사이 간격이 일정합니다.
+  const items = shown.map(
+    ({ name, count }, index) =>
+      `<tspan${index ? ` dx="${TAG_GAP}"` : ''}>#${escapeXml(name)} </tspan>` +
+      `<tspan font-weight="600">${formatNumber(count)}</tspan>`,
+  );
+  const rest = tags.length - shown.length;
+  if (rest) items.push(`<tspan dx="${TAG_GAP}" fill="${theme.subText}">+${rest}</tspan>`);
+
+  const box = `x="${LEFT + 0.5}" y="${TAG_BOX_TOP + 0.5}" width="${RIGHT - LEFT - 1}" height="${TAG_BOX_HEIGHT - 1}"`;
+  return (
+    `<clipPath id="tags"><rect ${box}/></clipPath>` +
+    `<rect ${box} fill="none" stroke="${theme.tagBorder}"/>` +
+    `<text x="${LEFT + TAG_BOX_PADDING}" y="141.5" font-size="${TAG_FONT_SIZE}" fill="${theme.text}" clip-path="url(#tags)">${items.join('')}</text>`
+  );
+}
+
+// 태그와 나머지 개수를 한 줄에 놓았을 때의 폭입니다.
+function measureTags(shown: VelogTag[], total: number): number {
+  const texts = shown.map(({ name, count }) => `#${name} ${formatNumber(count)}`);
+  if (total > shown.length) texts.push(`+${total - shown.length}`);
+  return texts.reduce(
+    (sum, text) => sum + measureText(text, TAG_FONT_SIZE),
+    TAG_GAP * (texts.length - 1),
+  );
+}
+
+function formatNumber(value: number): string {
+  return value.toLocaleString('en-US');
 }
 
 function round(value: number): number {
